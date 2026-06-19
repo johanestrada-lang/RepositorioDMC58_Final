@@ -119,9 +119,16 @@ elif opcion_modulo == "Módulo 2: Carga de Datos":
     
     if archivo_cargado is not None:
         try:
+            # CORRECCIÓN DE COLUMNAS: Intenta leer el archivo y detecta el separador adecuado (; o ,)
             df_input = pd.read_csv(archivo_cargado)
+            
+            # Si Pandas detectó que todo quedó en una sola columna, significa que usa punto y coma (;)
+            if df_input.shape[1] <= 1:
+                archivo_cargado.seek(0)  # Resetea el puntero de lectura del archivo cargado
+                df_input = pd.read_csv(archivo_cargado, sep=';')
+                
             st.session_state['dataset'] = df_input
-            st.success("✅ ¡El archivo fue cargado y validado correctamente en la sesión actual!")
+            st.success("✅ ¡El archivo fue cargado, separado por columnas y validado correctamente!")
             
             col_dim1, col_dim2 = st.columns(2)
             with col_dim1:
@@ -159,7 +166,7 @@ elif opcion_modulo == "Módulo 3: Análisis Exploratorio (EDA)":
         analyzer = DataAnalyzer(df_activo)
         num_cols, cat_cols = analyzer.clasificar_variables()
         
-        # Pestañas bien organizadas
+        # Pestañas del EDA
         tab_estructura, tab_descriptivo, tab_univariado, tab_bivariado, tab_dinamico, tab_conclusiones = st.tabs([
             "📋 1-2. Estructura & Variables", 
             "🔢 3-4. Estadísticas & Vacíos", 
