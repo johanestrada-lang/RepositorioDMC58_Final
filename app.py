@@ -12,6 +12,15 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
+# Estilos CSS para mejorar la presentación de tablas y advertencias
+st.markdown("""
+    <style>
+    .stTabs [data-baseweb="tab-list"] { gap: 10px; }
+    .stTabs [data-baseweb="tab"] { height: 50px; white-space: pre-wrap; background-color: #f0f2f6; border-radius: 4px 4px 0px 0px; padding: 10px; }
+    .stTabs [aria-selected="true"] { background-color: #1f77b4 !important; color: white !important; }
+    </style>
+""", unsafe_html=True)
+
 # ---------------------------------------------------------
 # CLASE DE PROGRAMACIÓN ORIENTADA A OBJETOS (POO)
 # ---------------------------------------------------------
@@ -47,7 +56,7 @@ class DataAnalyzer:
         total_nulos = self.df.isnull().sum()
         porcentaje_nulos = (total_nulos / len(self.df)) * 100
         faltantes_df = pd.DataFrame({'Nulos': total_nulos, 'Porcentaje (%)': porcentaje_nulos})
-        return faltantes_df[faltantes_df['Nulos'] > 0] if total_nulos.sum() > 0 else faltantes_df
+        return faltantes_df
 
 # ---------------------------------------------------------
 # INTERFAZ DE USUARIO - STREAMLIT APP
@@ -60,7 +69,7 @@ opcion_modulo = st.sidebar.radio(
     ["Módulo 1: Home", "Módulo 2: Carga de Datos", "Módulo 3: Análisis Exploratorio (EDA)"]
 )
 
-# Variable de sesión para mantener el dataset en memoria a través de las pestañas
+# Inicialización segura de la variable de sesión para el dataset
 if 'dataset' not in st.session_state:
     st.session_state['dataset'] = None
 
@@ -92,17 +101,16 @@ if opcion_modulo == "Módulo 1: Home":
         )
         
         st.subheader("🛠️ Tecnologías y Herramientas Utilizadas")
-        st.markdown("- **Lenguaje Core:** Python 3\n- **Framework Web Interactivo:** Streamlit\n- **Procesamiento de Datos:** Pandas & NumPy\n- **Motor de Visualización:** Matplotlib & Seaborn")
+        st.markdown("- **Lenguaje Core:** Python 3\\n- **Framework Web Interactivo:** Streamlit\\n- **Procesamiento de Datos:** Pandas & NumPy\\n- **Motor de Visualización:** Matplotlib & Seaborn")
 
     with col2:
         st.info("### 👤 Datos del Autor")
-        # Rellena estos campos con tu información real
-        st.markdown("**Nombre Completo:** Johan Estrada Alata")
+        st.markdown("**Nombre Completo:** [Tu Nombre Completo]")
         st.markdown("**Curso / Especialización:** Python for Analytics")
         st.markdown("**Año de Ejecución:** 2026")
         
         st.warning(
-            "**⚠️ Nota de Negocio:**\n\n"
+            "**⚠️ Nota de Negocio:**\\n\\n"
             "El presente producto analítico está orientado a la generación de insights para "
             "la toma de decisiones estratégicas corporativas. No abarca el entrenamiento de modelos de Machine Learning."
         )
@@ -120,12 +128,10 @@ elif opcion_modulo == "Módulo 2: Carga de Datos":
     
     if archivo_cargado is not None:
         try:
-            # Lectura del Dataset
             df_input = pd.read_csv(archivo_cargado)
             st.session_state['dataset'] = df_input
             st.success("✅ ¡El archivo fue cargado y validado correctamente en la sesión actual!")
             
-            # Métricas rápidas de dimensiones utilizando columnas
             col_dim1, col_dim2 = st.columns(2)
             with col_dim1:
                 st.metric(label="Total de Registros (Filas)", value=f"{df_input.shape[0]:,}")
@@ -152,16 +158,17 @@ elif opcion_modulo == "Módulo 3: Análisis Exploratorio (EDA)":
     st.title("🔬 Core Analítico: Exploración de Datos Interactiva")
     st.markdown("---")
     
-    # Restricción obligatoria: Validar carga previa
+    # CONTROL CRÍTICO: Validar que el archivo exista en la sesión antes de hacer nada
     if st.session_state['dataset'] is None:
-        st.error("🚫 Acceso Denegado. No se han detectado datos activos. Regrese al 'Módulo 2: Carga de Datos' antes de continuar.")
+        st.error("🚫 Acceso Denegado. No se han detectado datos activos. Regrese al 'Módulo 2: Carga de Datos' y suba el archivo .csv antes de continuar.")
     else:
         df_activo = st.session_state['dataset']
-        # Instanciamos la clase POO pasándole el dataframe activo
+        
+        # Inicialización de la clase analítica de POO
         analyzer = DataAnalyzer(df_activo)
         num_cols, cat_cols = analyzer.clasificar_variables()
         
-        # Estructuración limpia mediante el uso de pestañas (Tabs)
+        # Pestañas del EDA bien estructuradas
         tab_estructura, tab_descriptivo, tab_univariado, tab_bivariado, tab_dinamico, tab_conclusiones = st.tabs([
             "📋 1-2. Estructura & Variables", 
             "🔢 3-4. Estadísticas & Vacíos", 
@@ -184,175 +191,10 @@ elif opcion_modulo == "Módulo 3: Análisis Exploratorio (EDA)":
             col_cat1, col_cat2 = st.columns(2)
             with col_cat1:
                 st.subheader(f"🔢 Numéricas ({len(num_cols)})")
-                st.write(", ".join(num_cols))
+                st.write(", ".join(num_cols) if num_cols else "Ninguna")
             with col_cat2:
                 st.subheader(f"🔤 Categóricas ({len(cat_cols)})")
-                st.write(", ".join(cat_cols))
-                
-            st.info("**Nota Metodológica:** La separación automática se realiza mediante la discriminación de tipos nativos por la función personalizada de la clase.")
+                st.write(", ".join(cat_cols) if cat_cols else "Ninguna")
 
         # -------------------------------------------------
-        # TAB 2: ESTADÍSTICAS DESCRIPTIVAS Y NULOS
-        # -------------------------------------------------
-        with tab_descriptivo:
-            st.header("Ítem 3: Estadísticas Descriptivas (Numéricas)")
-            st.dataframe(analyzer.obtener_descriptivos(), use_container_width=True)
-            st.markdown(
-                "**Interpretación:** Analice los valores mínimos y máximos junto a la desviación estándar "
-                "para detectar rangos atípicos, dispersión en la duración de las llamadas (`duration`) y "
-                "comportamientos de los tipos de interés macroeconómicos (`euribor3m`)."
-            )
-            
-            st.markdown("---")
-            st.header("Ítem 4: Análisis Cuantitativo de Valores Faltantes")
-            faltantes = analyzer.analizar_faltantes()
-            if faltantes.empty or faltantes['Nulos'].sum() == 0:
-                st.success("🎉 ¡Excelente higiene de datos! El dataset no presenta registros nulos o faltantes explícitos.")
-            else:
-                st.dataframe(faltantes)
-                
-        # -------------------------------------------------
-        # TAB 3: DISTRIBUCIONES UNIVARIADAS
-        # -------------------------------------------------
-        with tab_univariado:
-            col_uni1, col_uni2 = st.columns(2)
-            
-            with col_uni1:
-                st.header("Ítem 5: Distribución de Variables Numéricas")
-                var_num_sel = st.selectbox("Seleccione la variable numérica a graficar:", num_cols, index=0)
-                
-                fig, ax = plt.subplots(figsize=(6, 4))
-                sns.histplot(df_activo[var_num_sel], kde=True, color="#1f77b4", ax=ax)
-                ax.set_title(f"Distribución General de: {var_num_sel}")
-                st.pyplot(fig)
-                st.caption(f"El gráfico superior muestra la asimetría, concentración y mediana de la variable {var_num_sel}.")
-                
-            with col_uni2:
-                st.header("Ítem 6: Análisis de Variables Categóricas")
-                var_cat_sel = st.selectbox("Seleccione la variable categórica a evaluar:", cat_cols, index=0)
-                
-                fig2, ax2 = plt.subplots(figsize=(6, 4))
-                conteo_cat = df_activo[var_cat_sel].value_counts()
-                sns.barplot(x=conteo_cat.index, y=conteo_cat.values, palette="Blues_d", ax=ax2)
-                plt.xticks(rotation=45, ha='right')
-                ax2.set_title(f"Conteo de Categorías para: {var_cat_sel}")
-                st.pyplot(fig2)
-                
-                # Mostrar tabla de proporciones para enriquecer el ítem 6
-                prop_df = pd.DataFrame({
-                    'Conteo Absoluto': conteo_cat,
-                    'Proporción (%)': (conteo_cat / len(df_activo)) * 100
-                })
-                st.write(prop_df)
-
-        # -------------------------------------------------
-        # TAB 4: ANÁLISIS BIVARIADO (EVALUACIÓN DE CAMPAÑA)
-        # -------------------------------------------------
-        with tab_bivariado:
-            st.header("Análisis de Factores e Impacto sobre la Conversión Final ('y')")
-            st.write("Este módulo contrasta los perfiles comerciales contra el éxito de colocación de la campaña corporativa.")
-            
-            col_biv1, col_biv2 = st.columns(2)
-            
-            with col_biv1:
-                st.subheader("Ítem 7: Numérico vs Categórico Target")
-                var_biv_num = st.selectbox("Elija variable numérica explicativa:", [c for c in num_cols if c != 'y'], index=0)
-                
-                fig3, ax3 = plt.subplots(figsize=(6, 4))
-                sns.boxplot(data=df_activo, x='y', y=var_biv_num, palette="Set2", ax=ax3)
-                ax3.set_title(f"Impacto de {var_biv_num} en la Aceptación ('y')")
-                st.pyplot(fig3)
-                st.markdown(f"_Insight rápido:_ Los diagramas de cajas separan claramente los percentiles para clientes que dijeron 'yes' vs 'no'.")
-                
-            with col_biv2:
-                st.subheader("Ítem 8: Categórico vs Categórico Target")
-                var_biv_cat = st.selectbox("Elija variable categórica explicativa:", [c for c in cat_cols if c != 'y'], index=0)
-                
-                # Tabla cruzada de proporciones porcentuales
-                tabla_cruzada = pd.crosstab(df_activo[var_biv_cat], df_activo['y'], normalize='index') * 100
-                
-                fig4, ax4 = plt.subplots(figsize=(6, 4))
-                tabla_cruzada.plot(kind='bar', stacked=True, color=['#e74c3c', '#2ecc71'], ax=ax4)
-                plt.xticks(rotation=45, ha='right')
-                ax4.set_ylabel("Porcentaje (%)")
-                ax4.set_title(f"Éxito Relativo de Campaña por {var_biv_cat}")
-                st.pyplot(fig4)
-                st.write(tabla_cruzada.round(2))
-
-        # -------------------------------------------------
-        # TAB 5: PARÁMETROS SELECCIONADOS (ANÁLISIS DINÁMICO)
-        # -------------------------------------------------
-        with tab_dinamico:
-            st.header("Ítem 9: Consulta Personalizada Dinámica de Segmentos")
-            st.markdown("Filtre la base de datos comercial interactivamente para inspeccionar subsegmentos específicos en tiempo real.")
-            
-            col_filt1, col_filt2, col_filt3 = st.columns(3)
-            
-            with col_filt1:
-                filtro_trabajo = st.multiselect("Trabajos Seleccionados:", options=df_activo['job'].unique().tolist(), default=df_activo['job'].unique().tolist()[:3])
-            with col_filt2:
-                filtro_civil = st.selectbox("Estado Civil Principal:", options=['ALL'] + df_activo['marital'].unique().tolist())
-            with col_filt3:
-                rango_edad = st.slider("Rango de Edad de Clientes:", int(df_activo['age'].min()), int(df_activo['age'].max()), (25, 60))
-                
-            # Lógica de filtrado dinámico en cascada
-            query_df = df_activo[
-                (df_activo['job'].isin(filtro_trabajo)) & 
-                (df_activo['age'] >= rango_edad[0]) & 
-                (df_activo['age'] <= rango_edad[1])
-            ]
-            
-            if filtro_civil != 'ALL':
-                query_df = query_df[query_df['marital'] == filtro_civil]
-                
-            st.subheader(f"Resultados de Filtrado Dinámico: ({len(query_df)} registros encontrados)")
-            st.dataframe(query_df, use_container_width=True)
-            
-            # Tasa de éxito del subsegmento
-            if len(query_df) > 0 and 'y' in query_df.columns:
-                tasa_conversion = (query_df['y'].value_counts(normalize=True).get('yes', 0) * 100)
-                st.metric(label="🎯 Tasa de Conversión del Segmento Seleccionado", value=f"{tasa_conversion:.2f}%")
-            else:
-                st.warning("No hay suficientes datos válidos para calcular la tasa de conversión en este cruce de filtros.")
-
-        # -------------------------------------------------
-        # TAB 6: HALLAZGOS Y CONCLUSIONES FINALES
-        # -------------------------------------------------
-        with tab_conclusiones:
-            st.header("Ítem 10 & Conclusiones: Hallazgos Clave del Negocio")
-            
-            col_res1, col_res2 = st.columns([1, 1])
-            
-            with col_res1:
-                st.subheader("📌 Matriz de Conversión Global")
-                # Gráfico resumen general del rendimiento corporativo
-                fig_res, ax_res = plt.subplots(figsize=(5, 5))
-                df_activo['y'].value_counts().plot.pie(autopct='%1.1f%%', colors=['#ff9999','#66b3ff'], startangle=90, ax=ax_res)
-                ax_res.set_ylabel('')
-                ax_res.set_title("Efectividad Comercial Consolidada de la Campaña")
-                st.pyplot(fig_res)
-                
-            with col_res2:
-                st.subheader("💡 Conclusiones Estratégicas para la Toma de Decisiones")
-                
-                st.markdown(
-                    "1. **Impacto Crítico de la Duración:** La variable `duration` es el diferenciador más agresivo. "
-                    "Llamadas con duraciones superiores al promedio muestran una probabilidad de cierre significativamente "
-                    "más alta, lo que exige capacitar a la fuerza de ventas en retención del cliente en el primer minuto.\n\n"
-                    
-                    "2. **Sensibilidad Macroeconómica:** Los periodos con tasas de Euribor altas (`euribor3m`) y menor "
-                    "índice de confianza del consumidor contraen severamente el apetito por depósitos a plazo, indicando "
-                    "la necesidad de indexar u ofrecer tasas más atractivas en momentos de incertidumbre.\n\n"
-                    
-                    "3. **Segmentación de Éxito por Perfil:** Los perfiles asociados a sectores específicos de empleo "
-                    "y educación superior muestran ratios de conversión estables por encima de la media de caída actual. "
-                    "Se debe reorientar el presupuesto hacia estas bases de datos limpias.\n\n"
-                    
-                    "4. **Saturación por Contacto (`campaign`):** El análisis dinámico e histórico revela que realizar "
-                    "más de 3 o 4 llamadas al mismo cliente en una sola campaña no incrementa el ratio de éxito; por el "
-                    "contrario, desgasta la relación e incrementa los costos operativos innecesariamente.\n\n"
-                    
-                    "5. **Canal de Comunicación Destacado:** El canal de contacto telefónico celular demuestra una "
-                    "proporción de efectividad superior respecto a las líneas fijas tradicionales, justificando la "
-                    "migración digital total de las bases asignadas a los ejecutivos comerciales."
-                )
+        # TAB
