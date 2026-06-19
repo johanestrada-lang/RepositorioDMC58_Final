@@ -96,7 +96,7 @@ if opcion_modulo == "Módulo 1: Home":
 
     with col2:
         st.info("### 👤 Datos del Autor")
-        st.markdown("**Nombre Completo:** [Tu Nombre Completo]")
+        st.markdown("**Nombre Completo:** Johan Estrada Alata")
         st.markdown("**Curso / Especialización:** Python for Analytics")
         st.markdown("**Año de Ejecución:** 2026")
         
